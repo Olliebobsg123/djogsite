@@ -29,7 +29,7 @@ const CONFIG = {
   about: {
     paragraphs: [
       "I'm Ollie. I'm 13 I love lighting design and have been obessed with Sound since I was little.",
-      "I've got a little sister who I am always djing for and have done a few parties for her and her freinds
+      "I've got a little sister who I am always djing for and have done a few parties for her and her freinds",
       "I love to DJ and do lighting design and hope to one day make a career out of it!",
       "Every party is planned around you: pick the songs that matter, the light colours and how long you want me there. I play clean versions for younger crowds, and a parent or guardian comes along to every party.",
     ],
