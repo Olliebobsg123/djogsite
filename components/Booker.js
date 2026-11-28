@@ -127,7 +127,7 @@ export default function Booker() {
     const included = CONFIG.addons.filter((a) => a.included.includes(p.id)).map((a) => a.name + " (included)");
     const top = musts.filter((s) => s.top), rest = musts.filter((s) => !s.top), nos = songs.filter((s) => s.list === "no");
     const fmt = (s, b) => "  " + b + " " + songName(s) + (okLink(s.link) ? " (" + s.link + ")" : "");
-    setText([
+    const t = [
       "Booking request for " + CONFIG.name, "",
       "Date: " + pretty(date), "Time: " + clock(st) + " to " + clock(st + ln),
       "Package: " + p.name + ", playing for " + lenTxt(ln),
@@ -141,13 +141,15 @@ export default function Booker() {
       "Notes: " + (f.notes.trim() || "-"), "",
       "Quote: " + gbp(quote.total) + " (deposit " + gbp(quote.dep) + ")", "",
       "From: " + f.name.trim(), "Contact: " + f.contact.trim(),
-    ].join("\n"));
+    ].join("\n");
+    setText(t);
+    send(t);
   };
 
-  const send = async () => {
+  const send = async (t) => {
     setStatus("sending");
     try {
-      const r = await fetch("/api/book", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ text, subject: "Party booking request: " + pretty(date), contact: f.contact, website: f.website }) });
+      const r = await fetch("/api/book", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ text: t, subject: "Party booking request: " + pretty(date), contact: f.contact, website: f.website }) });
       setStatus(r.ok ? "sent" : "fallback");
     } catch { setStatus("fallback"); }
   };
@@ -158,73 +160,61 @@ export default function Booker() {
   const mailto = "mailto:" + CONFIG.email + "?subject=" + encodeURIComponent("Party booking request" + (date ? ": " + pretty(date) : "")) + "&body=" + encodeURIComponent(text);
   const upd = (k) => (e) => setF({ ...f, [k]: e.target.value });
 
+  const dates = weekends.flat().map((x) => iso(x)).filter((k) => !taken.includes(k));
+  const H = ({ children }) => <p style={{ margin: "18px 0 8px", fontWeight: 500 }}>{children}</p>;
+
   return (
     <>
       <section className="band book" id="book"><div className="wrap">
-        <h2>Build your party</h2>
-        <p className="lede">Choose what you want and see the price straight away. Then send the request and I&apos;ll confirm your date.</p>
+        <h2>Book a party</h2>
+        <p className="lede">Takes about a minute. Songs and extras are optional, and you can add them later.</p>
         <div className="bk">
           <form onSubmit={submit} noValidate>
-            <div className="step"><h3><em>1</em> Guests and package</h3>
-              <label className="f" style={{ maxWidth: 260, marginBottom: 14 }}>How many guests?<input type="number" min="1" max="500" inputMode="numeric" value={f.guests} onChange={(e) => setGuests(e.target.value)} placeholder="e.g. 15" /></label>
-              <div className="opts">{CONFIG.packages.map((x) => (
-                <label className="opt" key={x.id}><input type="radio" name="pk" checked={pk === x.id} disabled={!fits(x, guestN)} onChange={() => choosePk(x.id)} /><b>{x.name}</b><small>{guestTxt(x.guests)} · {gbp(x.rate)} an hour</small></label>
-              ))}</div>
-              {guestN > 0 && <p className="note">For {guestN} guests, your package is {p.name}.</p>}
+            <div className="fields">
+              <label className="f">How many guests?<input type="number" min="1" max="500" inputMode="numeric" value={f.guests} onChange={(e) => setGuests(e.target.value)} placeholder="e.g. 15" /></label>
+              <label className="f">Date (weekends only)<select value={date} onChange={(e) => setDate(e.target.value)}><option value="">Pick a date</option>{dates.map((k) => <option key={k} value={k}>{pretty(k)}</option>)}</select></label>
+              <label className="f">Start time<select value={st} onChange={(e) => setStart(Number(e.target.value))}>{starts.map((h) => <option key={h} value={h}>{clock(h)}</option>)}</select></label>
+              <label className="f">How long<select value={ln} onChange={(e) => setLen(Number(e.target.value))}>{lens.map((l) => <option key={l} value={l}>{lenTxt(l)}</option>)}</select></label>
+              <label className="f">Your name (parent or host)<input type="text" autoComplete="name" value={f.name} onChange={upd("name")} /></label>
+              <label className="f">Email or phone<input type="text" autoComplete="email" value={f.contact} onChange={upd("contact")} /></label>
+              <label className="hp" aria-hidden="true">Website<input tabIndex={-1} autoComplete="off" value={f.website} onChange={upd("website")} /></label>
             </div>
+            <p className="note" style={{ marginTop: 10 }}>{guestN > 0 ? `Your package: ${p.name} (${guestTxt(p.guests)}), ${gbp(p.rate)} an hour.` : "Enter your guest numbers and we'll pick your package."} Need longer than {lenTxt(CONFIG.maxHours)}? Say so in the notes.</p>
 
-            <div className="step"><h3><em>2</em> Pick a weekend date</h3>
-              <div className="cal">{weekends.map(([sa, su]) => (
-                <div className="wkend" key={iso(sa)}><p>{sa.getDate()} {MONTHS[sa.getMonth()]} weekend</p>
-                  <div className="days">{[sa, su].map((x) => { const k = iso(x); return (
-                    <button type="button" key={k} className="day" aria-pressed={date === k} disabled={taken.includes(k)} onClick={() => setDate(k)}><b>{x.getDate()}</b>{DAYS[x.getDay()]}</button>
-                  ); })}</div>
-                </div>
-              ))}</div>
-              <p className="note">Crossed-out dates are already booked.</p>
-            </div>
-
-            <div className="step"><h3><em>3</em> Times</h3>
-              <div className="fields">
-                <label className="f">Start time<select id="fStart" value={st} onChange={(e) => setStart(Number(e.target.value))}>{starts.map((h) => <option key={h} value={h}>{clock(h)}</option>)}</select></label>
-                <label className="f">How long<select id="fLen" value={ln} onChange={(e) => setLen(Number(e.target.value))}>{lens.map((l) => <option key={l} value={l}>{lenTxt(l)}</option>)}</select></label>
+            <details className="card" style={{ margin: "18px 0" }}>
+              <summary style={{ cursor: "pointer", fontWeight: 700, minHeight: 32 }}>Add songs, extras and party details (optional)</summary>
+              <div className="fields" style={{ marginTop: 14 }}>
+                <label className="f">Party for<input type="text" value={f.for} onChange={upd("for")} placeholder="e.g. Maya's 13th birthday" /></label>
+                <label className="f">Where<select value={f.venue} onChange={upd("venue")}><option>At home (indoors)</option><option>Garden</option><option>Community or village hall</option><option>Other venue</option></select></label>
+                <label className="f full">Town or area<input type="text" value={f.area} onChange={upd("area")} placeholder="Town only, not the full address" /></label>
               </div>
-              <p className="note">Any length from {lenTxt(CONFIG.minLength)} to {lenTxt(CONFIG.maxHours)}. {day === "sun" ? "Sunday" : "Saturday"} parties finish by {clock(end)}.</p>
-              <p className="note" style={{ color: "var(--ink)" }}>Need longer than {lenTxt(CONFIG.maxHours)}? Let me know in the notes and we&apos;ll work something out.</p>
-            </div>
-
-            <div className="step"><h3><em>4</em> Make it yours</h3>
-              <p style={{ margin: "0 0 8px", fontWeight: 500 }}>Extras</p>
+              <H>Extras</H>
               <div className="opts">{CONFIG.addons.map((a) => { const inc = a.included.includes(pk); return (
                 <label className="opt" key={a.id}><input type="checkbox" checked={inc || extrasPicked.includes(a.id)} disabled={inc} onChange={() => toggle(add, setAdd, a.id)} /><b>{a.name}</b><small>{inc ? "Included" : a.price ? gbp(a.price) : "Free"}</small></label>
               ); })}</div>
-              <p style={{ margin: "18px 0 8px", fontWeight: 500 }}>Light colours</p>
+              <H>Light colours</H>
               <div className="swatches">{CONFIG.colours.map((c) => (
                 <button type="button" key={c[0]} className="sw" style={{ background: c[1] }} aria-label={c[0]} title={c[0]} aria-pressed={col === c[0]} onClick={() => setCol(c[0])} />
               ))}</div>
-              <p style={{ margin: "18px 0 8px", fontWeight: 500 }}>Music</p>
-              <div className="opts">{CONFIG.styles.map((s) => (
-                <label className="opt" key={s}><input type="checkbox" checked={sty.includes(s)} onChange={() => toggle(sty, setSty, s)} /><b>{s}</b></label>
+              <H>Music</H>
+              <div className="opts">{CONFIG.styles.map((x) => (
+                <label className="opt" key={x}><input type="checkbox" checked={sty.includes(x)} onChange={() => toggle(sty, setSty, x)} /><b>{x}</b></label>
               ))}</div>
               <label className="check"><input type="checkbox" checked={clean} onChange={(e) => setClean(e.target.checked)} /> Clean versions only (no swearing)</label>
-            </div>
 
-            <div className="step"><h3><em>5</em> Your songs</h3>
-              <p style={{ margin: "0 0 10px", color: "var(--mute)" }}>Tap <b>Must play</b> for songs you want, or <b>Don&apos;t play</b> for ones to skip. Star the most important ones.</p>
+              <H>Songs: tap Must play or Don&apos;t play, and star the most important</H>
               <div className="songbox">
                 <input type="search" value={sq} onChange={(e) => setSq(e.target.value)} placeholder="Search songs or artists" aria-label="Search songs" />
                 <div className="chips">{["All", ...CONFIG.styles].map((x) => <button type="button" key={x} aria-pressed={sf === x} onClick={() => setSf(x)}>{x}</button>)}</div>
-                <ul className="songs">{shown.length ? shown.map((s) => { const pp = findPick(s[0], s[1]); return (
-                  <li key={key(s[0], s[1]) + s[2]}><div className="t"><b>{s[0]}</b><span>{s[1]}</span></div>
-                    <button type="button" className={"sb" + (pp?.list === "must" ? " on" : "")} onClick={() => pick(s[0], s[1], "must")}>Must play</button>
-                    <button type="button" className={"sb no" + (pp?.list === "no" ? " on" : "")} onClick={() => pick(s[0], s[1], "no")}>Don&apos;t play</button>
-                  </li>); }) : <li><div className="t"><b>No match in the list</b><span>Add it yourself below, or find it on Spotify</span></div></li>}</ul>
+                <ul className="songs">{shown.length ? shown.map((x) => { const pp = findPick(x[0], x[1]); return (
+                  <li key={key(x[0], x[1]) + x[2]}><div className="t"><b>{x[0]}</b><span>{x[1]}</span></div>
+                    <button type="button" className={"sb" + (pp?.list === "must" ? " on" : "")} onClick={() => pick(x[0], x[1], "must")}>Must play</button>
+                    <button type="button" className={"sb no" + (pp?.list === "no" ? " on" : "")} onClick={() => pick(x[0], x[1], "no")}>Don&apos;t play</button>
+                  </li>); }) : <li><div className="t"><b>No match in the list</b><span>Add it yourself below</span></div></li>}</ul>
                 <div className="addown">
-                  <p style={{ margin: "0 0 8px", fontWeight: 500 }}>Can&apos;t find it? Add any song</p>
                   <div className="fields">
-                    <label className="f">Song<input type="text" value={own.t} onChange={(e) => setOwn({ ...own, t: e.target.value })} placeholder="Song title" /></label>
+                    <label className="f">Any other song<input type="text" value={own.t} onChange={(e) => setOwn({ ...own, t: e.target.value })} placeholder="Song title" /></label>
                     <label className="f">Artist<input type="text" value={own.a} onChange={(e) => setOwn({ ...own, a: e.target.value })} placeholder="Artist" /></label>
-                    <label className="f full">Spotify link (optional)<input type="url" value={own.l} onChange={(e) => setOwn({ ...own, l: e.target.value })} placeholder="Paste a link from Spotify's Share button" /></label>
                   </div>
                   <div className="ctas" style={{ marginTop: 10 }}>
                     <button type="button" className="btn" onClick={() => addOwn("must")}>Add to must play</button>
@@ -233,57 +223,35 @@ export default function Booker() {
                   </div>
                 </div>
               </div>
-              <p style={{ margin: "20px 0 8px", fontWeight: 500 }}>Your list {songs.length ? <span className="note">({musts.length} must play, {songs.length - musts.length} don&apos;t play)</span> : null}</p>
-              <ul className="picked">{ordered.length ? ordered.map((s) => (
-                <li key={key(s.t, s.a)}>
-                  {s.list === "must" && <button type="button" className="star" aria-pressed={s.top} aria-label="Most important" title="Most important" onClick={() => setSongs(songs.map((x) => (x === s ? { ...x, top: !x.top } : x)))}>★</button>}
-                  <div className="t"><b>{s.t}</b><span>{s.a}{okLink(s.link) ? <> · <a href={s.link} target="_blank" rel="noopener noreferrer">Spotify</a></> : null}</span></div>
-                  <span className={"lbl " + s.list}>{s.list === "must" ? (s.top ? "Most important" : "Must play") : "Don't play"}</span>
-                  <button type="button" className="sb" onClick={() => pick(s.t, s.a, s.list)}>Remove</button>
-                </li>)) : <li className="empty">No songs picked yet.</li>}</ul>
-              <p style={{ margin: "20px 0 8px", fontWeight: 500 }}>Special moments</p>
-              <div className="fields">{CONFIG.moments.map((m) => (
-                <label className="f" key={m}>{m}<select value={moments[m] || ""} onChange={(e) => setMoments({ ...moments, [m]: e.target.value })}><option value="">No preference</option>{musts.map((s) => <option key={songName(s)}>{songName(s)}</option>)}</select></label>
-              ))}</div>
-            </div>
+              {songs.length > 0 && <ul className="picked" style={{ marginTop: 12 }}>{ordered.map((x) => (
+                <li key={key(x.t, x.a)}>
+                  {x.list === "must" && <button type="button" className="star" aria-pressed={x.top} aria-label="Most important" title="Most important" onClick={() => setSongs(songs.map((y) => (y === x ? { ...y, top: !y.top } : y)))}>★</button>}
+                  <div className="t"><b>{x.t}</b><span>{x.a}</span></div>
+                  <span className={"lbl " + x.list}>{x.list === "must" ? (x.top ? "Most important" : "Must play") : "Don't play"}</span>
+                  <button type="button" className="sb" onClick={() => pick(x.t, x.a, x.list)}>Remove</button>
+                </li>))}</ul>}
+              {musts.length > 0 && <div className="fields" style={{ marginTop: 12 }}>{CONFIG.moments.map((m) => (
+                <label className="f" key={m}>{m}<select value={moments[m] || ""} onChange={(e) => setMoments({ ...moments, [m]: e.target.value })}><option value="">No preference</option>{musts.map((x) => <option key={songName(x)}>{songName(x)}</option>)}</select></label>
+              ))}</div>}
+              <label className="f" style={{ marginTop: 14 }}>Anything else I should know<textarea value={f.notes} onChange={upd("notes")} /></label>
+            </details>
 
-            <div className="step"><h3><em>6</em> About the party</h3>
-              <div className="fields">
-                <label className="f">Party for<input type="text" value={f.for} onChange={upd("for")} placeholder="e.g. Maya's 13th birthday" /></label>
-                <label className="f">Where<select value={f.venue} onChange={upd("venue")}><option>At home (indoors)</option><option>Garden</option><option>Community or village hall</option><option>Other venue</option></select></label>
-                <label className="f">Town or area<input type="text" value={f.area} onChange={upd("area")} placeholder="Town only, not the full address" /></label>
-                <label className="f">Your name (parent or host)<input type="text" autoComplete="name" value={f.name} onChange={upd("name")} /></label>
-                <label className="f">Email or phone<input type="text" autoComplete="email" value={f.contact} onChange={upd("contact")} /></label>
-                <label className="f full">Anything else I should know<textarea value={f.notes} onChange={upd("notes")} /></label>
-                <label className="hp" aria-hidden="true">Website<input tabIndex={-1} autoComplete="off" value={f.website} onChange={upd("website")} /></label>
-              </div>
-            </div>
-
-            <button className="btn" type="submit">Get my booking request</button>
+            <button className="btn" type="submit" disabled={status === "sending"}>{status === "sending" ? "Sending..." : "Send booking request"}</button>
             <p className="err" role="alert">{err}</p>
-            {text && (
+            {status === "sent" && <p className="sent">Sent! I&apos;ll reply to {f.contact.trim()} to confirm. It isn&apos;t booked until you hear back.</p>}
+            {status === "fallback" && text && (
               <div className="out show">
-                <b>Your request is ready.</b>
+                <b>Almost done: it couldn&apos;t send from here.</b>
+                <p style={{ margin: "6px 0 0" }}>Please email it to {CONFIG.email}.</p>
                 <pre>{text}</pre>
-                {status === "sent" ? (
-                  <p className="sent">Sent! I&apos;ll reply to {f.contact.trim()} to confirm. It isn&apos;t booked until you hear back.</p>
-                ) : (
-                  <>
-                    <div className="ctas">
-                      {status !== "fallback" && <button type="button" className="btn" onClick={send} disabled={status === "sending"}>{status === "sending" ? "Sending..." : "Send request"}</button>}
-                      <button type="button" className={status === "fallback" ? "btn" : "btn ghost"} onClick={copy}>Copy request</button>
-                      <a className="btn ghost" href={mailto}>Open in email</a>
-                    </div>
-                    {status === "fallback" && <p className="err">Couldn&apos;t send it from here. Copy it or open it in your email and send it to {CONFIG.email}.</p>}
-                    <p className="note">{copyMsg}</p>
-                  </>
-                )}
+                <div className="ctas"><a className="btn" href={mailto}>Open in email</a><button type="button" className="btn ghost" onClick={copy}>Copy request</button></div>
+                <p className="note">{copyMsg}</p>
               </div>
             )}
           </form>
 
           <aside className="quote" aria-live="polite">
-            <h3>Your quote</h3>
+            <h3>Your price</h3>
             <div className="total">{gbp(quote.total)}</div>
             <p className="when">{date ? pretty(date) + ", " + clock(st) + " to " + clock(st + ln) : "Pick a date to see your times"}</p>
             <ul className="lines">{quote.lines.map((l) => <li key={l[0]}><span>{l[0]}</span><span>{l[1] ? gbp(l[1]) : "Free"}</span></li>)}</ul>
@@ -291,7 +259,7 @@ export default function Booker() {
           </aside>
         </div>
       </div></section>
-      <div className="bar"><span>{gbp(quote.total)}</span><a className="btn ghost" style={{ borderColor: "#fff", color: "#fff", minHeight: 40 }} href="#book">Quote</a></div>
+      <div className="bar"><span>{gbp(quote.total)}</span><a className="btn ghost" style={{ borderColor: "#fff", color: "#fff", minHeight: 40 }} href="#book">Book</a></div>
     </>
   );
 }
