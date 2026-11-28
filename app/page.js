@@ -28,7 +28,7 @@ export default function Home() {
               <p>{CONFIG.tagline}</p>
               <span className="wk">Saturdays and Sundays only</span>
             </div>
-            <div className="ctas"><a className="btn" href="#book">Build your party</a><a className="btn ghost" href="#gear">See the gear</a></div>
+            <div className="ctas"><a className="btn" href="#book">Book a party</a><a className="btn ghost" href="#gear">See the gear</a></div>
           </div>
         </div>
         <Stage name={CONFIG.name} />
@@ -71,7 +71,7 @@ export default function Home() {
       <section className="band" id="packages">
         <div className="wrap">
           <h2>Packages</h2>
-          <p className="lede">Packages go by how many guests are coming. Pick yours, then choose how long you want in the booker below. Parties are {CONFIG.minLength} hours or more.</p>
+          <p className="lede">Your package is set by how many guests are coming. Just enter your numbers when you book. Parties are {CONFIG.minLength} hours or more.</p>
           <div className="pk">
             {CONFIG.packages.map((p) => (
               <div className={"card " + p.id} key={p.id}>
@@ -80,7 +80,7 @@ export default function Home() {
                 <b>{guestTxt(p.guests)}</b>
                 <span style={{ color: "var(--mute)" }}>{p.best}</span>
                 <ul>{p.items.map((i) => <li key={i}>{i}</li>)}</ul>
-                <a className="btn ghost" href={"?package=" + p.id + "#book"}>Choose {p.name}</a>
+                <a className="btn ghost" href="#book">Book now</a>
               </div>
             ))}
           </div>
