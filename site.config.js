@@ -41,11 +41,11 @@ const CONFIG = {
   },
   // rate = £ per hour for each package. guests = [smallest, biggest] party size (null = no limit)
   packages: [
-    { id: "bronze", name: "Bronze", rate: 30, guests: [1, 20], best: "Small parties at home",
+    { id: "bronze", name: "Bronze", rate: 45, guests: [1, 20], best: "Small parties at home",
       items: ["Big party speakers", "Colourful lights", "Requests on the night"] },
-    { id: "silver", name: "Silver", rate: 35, guests: [21, 30], best: "Birthday parties at home or in a hall",
+    { id: "silver", name: "Silver", rate: 55, guests: [21, 30], best: "Birthday parties at home or in a hall",
       items: ["Big party speakers", "Colourful lights + moving light beams", "Microphone for speeches", "Send me your playlist before the party"] },
-    { id: "gold", name: "Gold", rate: 50, guests: [31, null], best: "Bigger parties and discos",
+    { id: "gold", name: "Gold", rate: 70, guests: [31, null], best: "Bigger parties and discos",
       items: ["Big party speakers", "The full light show", "Microphone + hosted party games", "We plan the music together", "Special entrance for the birthday person"] },
   ],
   defaultLength: 2, // hours the booker starts on
